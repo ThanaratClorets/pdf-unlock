@@ -275,9 +275,12 @@ async function deliver(){
 }
 // Shortcut may send "file name" on the first line, then the base64 data
 function nameFrom(t){
-  const m=/^\s*([^\n\r]{1,200}?)\s*[\r\n]+\s*JVBER/.exec(t||'');
-  if(!m)return null;
-  let n=m[1].trim();if(!/\.pdf$/i.test(n))n+='.pdf';return n;
+  t=t||'';const k=t.indexOf('JVBER');
+  const pre=k>0?t.slice(0,k).replace(/[\r\n\t]+/g,' ').trim():'';
+  log('name part: "'+pre.slice(0,120)+'"');
+  if(!pre||pre.length>200)return null;
+  let n=pre.replace(/[\\/:*?"<>|#&]+/g,'-');
+  if(!/\.pdf$/i.test(n))n+='.pdf';return n;
 }
 function b64ToFile(t,name){
   t=(t||'');const k=t.indexOf('JVBER');if(k>0)t=t.slice(k);
