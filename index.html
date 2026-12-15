@@ -53,6 +53,11 @@ small{color:var(--mute);font-size:13px;display:block;margin-top:8px}
   <p>วางไฟล์ ใส่รหัส แล้วแชร์ต่อได้ทันที · ทำงานในเครื่อง ไม่อัปโหลดไฟล์</p>
 </header>
 <main>
+  <section class="card" id="clipBox" style="display:none;border:2px solid var(--ok)">
+    <p class="step">ได้รับไฟล์จาก LINE แล้ว</p>
+    <button class="go" id="clipBtn" type="button" style="width:100%">แตะเพื่อดึงไฟล์</button>
+    <small>ถ้า iPhone ขึ้นปุ่ม “วาง” ให้แตะ “วาง” อีกครั้ง</small>
+  </section>
   <section class="card">
     <p class="step">1. ใส่ไฟล์ PDF</p>
     <div id="drop" contenteditable="true" role="textbox" aria-label="วางไฟล์ตรงนี้"></div>
@@ -137,7 +142,9 @@ function tryTake(dt,where){
 }
 document.addEventListener('paste',e=>{
   if(e.target===pw)return;
-  if(tryTake(e.clipboardData,'paste'))e.preventDefault();
+  if(tryTake(e.clipboardData,'paste')){e.preventDefault();return}
+  const tf=b64ToFile(e.clipboardData?.getData('text/plain'));
+  if(tf){e.preventDefault();drop.innerHTML='';setFile(tf);$('clipBox').style.display='none';return}
   else setTimeout(grabInserted,60);
 },true);
 drop.addEventListener('beforeinput',e=>{
@@ -214,6 +221,25 @@ async function deliver(){
     try{await navigator.share(d);say('ส่งไฟล์แล้ว','okm')}catch(e){log('share err: '+e.name+' '+e.message);if(e.name!=='AbortError')say('แชร์ไม่สำเร็จ ('+e.name+')','err')}
   }else say('ที่นี่แชร์ไฟล์ไม่ได้','err');
 }
+function b64ToFile(t,name){
+  t=(t||'').replace(/\s+/g,'').replace(/-/g,'+').replace(/_/g,'/');
+  if(!t.startsWith('JVBER'))return null; // base64 of "%PDF"
+  const bin=atob(t),u=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  return new File([u],name||'document.pdf',{type:'application/pdf'});
+}
+async function fromClipboardText(){
+  try{
+    const t=await navigator.clipboard.readText();
+    log('clip text: '+(t||'').length+' chars');
+    const f=b64ToFile(t);
+    if(f){setFile(f);$('clipBox').style.display='none';return true}
+    say('คลิปบอร์ดไม่มีข้อมูล PDF — ลองแชร์จาก LINE ผ่าน Shortcut อีกครั้ง','err');
+  }catch(e){log('clip err '+e);say('อ่านคลิปบอร์ดไม่ได้ — แตะค้างในกรอบด้านบนแล้วเลือก “วาง”','err')}
+  return false;
+}
+$('clipBtn').onclick=fromClipboardText;
+if(location.hash==='#clip'){$('clipBox').style.display='block';history.replaceState(null,'',location.pathname)}
 // receive a PDF from an iOS Shortcut: #pdf=<base64>[&name=<file name>]
 function fromHash(){
   const h=location.hash;
