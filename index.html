@@ -50,6 +50,13 @@ input[type=password],input[type=text]{flex:1;font-family:inherit;font-size:16px;
 .spin{width:44px;height:44px;border-radius:50%;border:5px solid var(--line);border-top-color:var(--red);animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 .namerow{display:flex;align-items:center;gap:6px;margin-top:4px}.namerow input{flex:1}.namerow span{flex:none;color:var(--mute)}
+#done{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:10;padding:20px}
+#done.on{display:flex}
+#done .box{background:var(--card);color:var(--ink);border-radius:20px;padding:26px 20px 20px;width:100%;max-width:360px;text-align:center;animation:pop .25s ease-out}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+#done .ic{width:72px;height:72px;border-radius:50%;background:var(--ok);display:grid;place-items:center;margin:0 auto 12px}
+#done h2{margin:0 0 4px;font-size:22px}#done p{margin:0;color:var(--mute);font-size:15px;word-break:break-all}
+#done .row{flex-direction:column}
 small{color:var(--mute);font-size:13px;display:block;margin-top:8px}
 </style>
 </head>
@@ -59,6 +66,15 @@ small{color:var(--mute);font-size:13px;display:block;margin-top:8px}
   <p>วางไฟล์ ใส่รหัส แล้วแชร์ต่อได้ทันที · ทำงานในเครื่อง ไม่อัปโหลดไฟล์</p>
 </header>
 <div id="busy" role="status" aria-live="polite"><div><span class="spin"></span><b id="busyT">กำลังโหลด…</b></div></div>
+<div id="done" role="dialog" aria-modal="true" aria-labelledby="doneT"><div class="box">
+  <div class="ic"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></div>
+  <h2 id="doneT">ส่งไฟล์เสร็จแล้ว</h2>
+  <p id="doneName"></p>
+  <div class="row">
+    <button class="pri" id="nextBtn" type="button">ปลดล็อกไฟล์ถัดไป</button>
+    <button class="sec" id="closeDone" type="button">เสร็จสิ้น</button>
+  </div>
+</div></div>
 <main>
   <section class="card" id="clipBox" style="display:none;border:2px solid var(--ok)">
     <p class="step">ได้รับไฟล์จาก LINE แล้ว</p>
@@ -239,13 +255,13 @@ async function deliver(){
   if(!outFile)return;
   const dl=window.claude?.use?await getDl():null;
   if(dl){
-    try{const r=await dl.save({filename:outFile.name,data:outFile});log('save: '+r?.status);say('ส่งไฟล์แล้ว','okm')}
+    try{const r=await dl.save({filename:outFile.name,data:outFile});log('save: '+r?.status);showDone()}
     catch(e){log('save err: '+(e?.code||e)+' '+(e?.message||''));say(e?.code==='declined'?'ยกเลิกแล้ว':'แชร์ไม่สำเร็จ ('+(e?.code||'error')+')','err')}
     return;
   }
   const d={files:[outFile],title:outFile.name};
   if(navigator.canShare&&navigator.canShare(d)){
-    try{await navigator.share(d);say('ส่งไฟล์แล้ว','okm')}catch(e){log('share err: '+e.name+' '+e.message);if(e.name!=='AbortError')say('แชร์ไม่สำเร็จ ('+e.name+')','err')}
+    try{await navigator.share(d);showDone()}catch(e){log('share err: '+e.name+' '+e.message);if(e.name!=='AbortError')say('แชร์ไม่สำเร็จ ('+e.name+')','err')}
   }else say('ที่นี่แชร์ไฟล์ไม่ได้','err');
 }
 function b64ToFile(t,name){
@@ -302,6 +318,24 @@ function fromHash(){
 }
 fromHash();addEventListener('hashchange',fromHash);
 $('shareBtn').onclick=deliver;
+const hint0=$('hint').innerHTML;
+function showDone(){say('');$('doneName').textContent=outFile?.name||'';$('done').classList.add('on');$('closeDone').focus()}
+function hideDone(){$('done').classList.remove('on')}
+function resetAll(){
+  hideDone();
+  if(outUrl)URL.revokeObjectURL(outUrl);
+  src=outFile=outUrl=outBytes=null;
+  try{qpdfP&&qpdfP.then(q=>{try{q.FS.unlink('/in.pdf')}catch{}try{q.FS.unlink('/out.pdf')}catch{}})}catch{}
+  pw.value='';pw.type='password';$('file').value='';$('newName').value='';
+  drop.className='';drop.innerHTML='';$('hint').innerHTML=hint0;
+  $('out').style.display='none';$('clipBox').style.display='none';
+  $('dlBtn').removeAttribute('href');runBtn.disabled=true;say('');
+  scrollTo({top:0,behavior:'smooth'});
+}
+$('closeDone').onclick=hideDone;
+$('nextBtn').onclick=resetAll;
+$('done').addEventListener('click',e=>{if(e.target.id==='done')hideDone()});
+addEventListener('keydown',e=>{if(e.key==='Escape')hideDone()});
 $('dlBtn').addEventListener('click',e=>{if(window.claude?.use){e.preventDefault();deliver()}});
 }
 </script>
