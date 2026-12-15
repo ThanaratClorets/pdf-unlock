@@ -3,67 +3,75 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#b3122e">
+<meta name="theme-color" content="#efefef">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ปลดรหัส PDF">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
 <title>ปลดรหัส PDF</title>
-<meta name="claude:search" content="A phone-friendly tool to remove the password from a PDF you already know the password for. Paste or pick a PDF, type its password, and the unlocked copy is made in the browser, then shared to other apps. Red header, three step cards, large touch buttons.">
+<meta name="claude:search" content="A phone-friendly tool to remove the password from a PDF you already know the password for. Paste or pick a PDF, type its password, and the unlocked copy is made in the browser, then shared to other apps. Light grey background, white rounded cards, orange pill buttons, large touch buttons.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f6f3ee,#121212);--card:light-dark(#fff,#1d1d1d);--ink:light-dark(#141414,#f1f1f1);--mute:light-dark(#666,#a5a5a5);--red:#b3122e;--line:light-dark(#e2ddd5,#333);--ok:#0f7a3d}
+:root{color-scheme:light dark;--bg:light-dark(#efefef,#0f0f10);--card:light-dark(#ffffff,#1b1b1d);--tile:light-dark(#f3f3f3,#26262a);--ink:light-dark(#151515,#f3f3f3);--mute:light-dark(#8b8b8b,#9a9aa0);--acc:#f26a2e;--acc2:light-dark(#fff1ea,#3a2218);--line:light-dark(#e6e6e6,#2e2e33);--bad:#e5483b;--ok:#f26a2e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Prompt",system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-header{background:var(--red);color:#fff;padding:22px 18px 26px}
-header h1{margin:0;font-size:30px;line-height:1.1}
-header p{margin:6px 0 0;opacity:.9;font-size:15px}
-main{max-width:520px;margin:-14px auto 0;padding:0 14px 30px;display:grid;gap:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
-.step{font-weight:700;margin:0 0 10px;font-size:17px}
-#drop{border:2px dashed var(--line);border-radius:12px;padding:16px;min-height:64px;text-align:center;color:var(--mute);background:var(--bg);font-size:16px;caret-color:transparent;outline:none;overflow:hidden}
-#drop:focus{border-color:var(--red);border-style:solid}
+header{max-width:520px;margin:0 auto;padding:22px 18px 8px;display:flex;align-items:center;gap:14px}
+header .logo{flex:none;width:52px;height:52px;border-radius:18px;background:var(--acc);display:grid;place-items:center;box-shadow:0 8px 20px rgb(242 106 46/.35)}
+header h1{margin:0;font-size:28px;line-height:1.1;font-weight:700}
+header p{margin:4px 0 0;color:var(--mute);font-size:13px;line-height:1.4}
+main{max-width:520px;margin:0 auto;padding:10px 14px 30px;display:grid;gap:14px}
+.card{background:var(--card);border-radius:26px;padding:18px;box-shadow:0 2px 10px rgb(0 0 0/.04)}
+.step{font-weight:600;margin:0 0 12px;font-size:17px;display:flex;align-items:center;gap:10px}
+.step b{flex:none;width:28px;height:28px;border-radius:50%;background:var(--acc2);color:var(--acc);display:grid;place-items:center;font-size:14px}
+#drop{border:2px dashed var(--line);border-radius:20px;padding:18px;min-height:68px;text-align:center;color:var(--mute);background:var(--tile);font-size:16px;caret-color:transparent;outline:none;overflow:hidden}
+#drop:focus{border-color:var(--acc);border-style:solid}
 #drop:empty::before{content:"แตะเพื่อวางไฟล์ PDF";color:var(--mute)}
-#hint{margin-top:10px;font-size:15px}
-#drop.has{border-style:solid;border-color:var(--ok)}
-#drop.has:empty::before{content:"✓ ได้ไฟล์แล้ว";color:var(--ok);font-weight:600}
-#drop.over{border-color:var(--red)}
+#hint{margin-top:12px;font-size:14px}
+#drop.has{border-style:solid;border-color:var(--acc);background:var(--acc2)}
+#drop.has:empty::before{content:"✓ ได้ไฟล์แล้ว";color:var(--acc);font-weight:600}
+#drop.over{border-color:var(--acc)}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
-button,.btn{appearance:none;border:0;border-radius:12px;min-height:48px;padding:0 18px;font-family:inherit;font-weight:600;font-size:16px;line-height:1;cursor:pointer;flex:1;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
-.pri{background:var(--red);color:#fff}
-.sec{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
-.go{background:var(--ok);color:#fff}
-button:disabled{opacity:.45;cursor:default}
-button:focus-visible,input:focus-visible,.btn:focus-visible{outline:3px solid #f4b400;outline-offset:2px}
+button,.btn{appearance:none;border:0;border-radius:999px;min-height:50px;padding:0 20px;font-family:inherit;font-weight:600;font-size:16px;line-height:1;cursor:pointer;flex:1;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;transition:transform .1s}
+button:active,.btn:active{transform:scale(.97)}
+.pri,.go{background:var(--acc);color:#fff;box-shadow:0 6px 16px rgb(242 106 46/.3)}
+.sec{background:var(--tile);color:var(--ink)}
+button:disabled{opacity:.4;cursor:default;box-shadow:none}
+button:focus-visible,input:focus-visible,.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .pw{display:flex;gap:8px}
-input[type=password],input[type=text]{flex:1;font-family:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-height:48px}
-.eye{flex:none;width:56px;padding:0}
-#msg{min-height:1.5em;margin:10px 0 0;font-size:15px}
-.err{color:var(--red)}.okm{color:var(--ok)}
+input[type=password],input[type=text]{flex:1;font-family:inherit;font-size:16px;padding:12px 18px;border-radius:999px;border:1.5px solid transparent;background:var(--tile);color:var(--ink);min-height:50px}
+input:focus{border-color:var(--acc);outline:none}
+.eye{flex:none;width:54px;padding:0}
+#msg{min-height:1.5em;margin:10px 4px 0;font-size:14px}
+.err{color:var(--bad)}.okm{color:var(--acc)}
 #out{display:none}
 .fname{font-weight:600;word-break:break-all}
-#busy{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:9}
+#busy{position:fixed;inset:0;background:rgb(0 0 0/.4);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:9}
 #busy.on{display:flex}
-#busy div{background:var(--card);color:var(--ink);border-radius:18px;padding:22px 26px;display:grid;justify-items:center;gap:12px;min-width:220px;text-align:center}
-.spin{width:44px;height:44px;border-radius:50%;border:5px solid var(--line);border-top-color:var(--red);animation:sp .8s linear infinite}
+#busy div{background:var(--card);color:var(--ink);border-radius:26px;padding:24px 28px;display:grid;justify-items:center;gap:12px;min-width:220px;text-align:center}
+.spin{width:46px;height:46px;border-radius:50%;border:5px solid var(--acc2);border-top-color:var(--acc);animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
-.namerow{display:flex;align-items:center;gap:6px;margin-top:4px}.namerow input{flex:1}.namerow span{flex:none;color:var(--mute)}
-#done{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:10;padding:20px}
+.namerow{display:flex;align-items:center;gap:8px;margin-top:6px}.namerow input{flex:1}.namerow span{flex:none;color:var(--mute)}
+label{font-size:14px;color:var(--mute)}
+#done{position:fixed;inset:0;background:rgb(0 0 0/.45);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:10;padding:20px}
 #done.on{display:flex}
-#done .box{background:var(--card);color:var(--ink);border-radius:20px;padding:26px 20px 20px;width:100%;max-width:360px;text-align:center;animation:pop .25s ease-out}
+#done .box{background:var(--card);color:var(--ink);border-radius:30px;padding:28px 20px 20px;width:100%;max-width:360px;text-align:center;animation:pop .25s ease-out}
 @keyframes pop{from{transform:scale(.9);opacity:0}}
-#done .ic{width:72px;height:72px;border-radius:50%;background:var(--ok);display:grid;place-items:center;margin:0 auto 12px}
-#done h2{margin:0 0 4px;font-size:22px}#done p{margin:0;color:var(--mute);font-size:15px;word-break:break-all}
+#done .ic{width:76px;height:76px;border-radius:50%;background:var(--acc);display:grid;place-items:center;margin:0 auto 14px;box-shadow:0 10px 24px rgb(242 106 46/.35)}
+#done h2{margin:0 0 4px;font-size:22px}#done p{margin:0;color:var(--mute);font-size:14px;word-break:break-all}
 #done .row{flex-direction:column}
+#clipBox{border:2px solid var(--acc)!important}
+details summary{cursor:pointer;color:var(--mute);font-size:14px}
 small{color:var(--mute);font-size:13px;display:block;margin-top:8px}
 </style>
 </head>
 <body>
 <header>
-  <h1>ปลดรหัส PDF</h1>
-  <p>วางไฟล์ ใส่รหัส แล้วแชร์ต่อได้ทันที · ทำงานในเครื่อง ไม่อัปโหลดไฟล์</p>
+  <div class="logo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V7a4 4 0 0 1 7.8-1.2"/></svg></div>
+  <div><h1>ปลดรหัส PDF</h1>
+  <p>ทำงานในเครื่อง ไม่อัปโหลดไฟล์</p></div>
 </header>
 <div id="busy" role="status" aria-live="polite"><div><span class="spin"></span><b id="busyT">กำลังโหลด…</b></div></div>
 <div id="done" role="dialog" aria-modal="true" aria-labelledby="doneT"><div class="box">
@@ -76,13 +84,13 @@ small{color:var(--mute);font-size:13px;display:block;margin-top:8px}
   </div>
 </div></div>
 <main>
-  <section class="card" id="clipBox" style="display:none;border:2px solid var(--ok)">
+  <section class="card" id="clipBox" style="display:none">
     <p class="step">ได้รับไฟล์จาก LINE แล้ว</p>
-    <button class="go" id="clipBtn" type="button" style="width:100%">แตะเพื่อดึงไฟล์</button>
+    <button class="go" id="clipBtn" type="button" style="width:100%;flex:none">แตะเพื่อดึงไฟล์</button>
     <small>ถ้า iPhone ขึ้นปุ่ม “วาง” ให้แตะ “วาง” อีกครั้ง</small>
   </section>
   <section class="card">
-    <p class="step">1. ใส่ไฟล์ PDF</p>
+    <p class="step"><b>1</b>ใส่ไฟล์ PDF</p>
     <div id="drop" contenteditable="true" role="textbox" aria-label="วางไฟล์ตรงนี้"></div>
     <div id="hint"><b>แตะกรอบด้านบน</b> แล้วกด “Paste from LINE” บนแถบคีย์บอร์ด<br><small>หรือแตะค้างในกรอบแล้วเลือก “วาง”</small></div>
     <div class="row">
@@ -92,7 +100,7 @@ small{color:var(--mute);font-size:13px;display:block;margin-top:8px}
   </section>
 
   <section class="card">
-    <p class="step">2. รหัสผ่านเอกสาร</p>
+    <p class="step"><b>2</b>รหัสผ่านเอกสาร</p>
     <form id="form" class="pw" autocomplete="off">
       <input id="pw" type="password" inputmode="text" placeholder="รหัสผ่าน PDF" autocapitalize="off" autocorrect="off" spellcheck="false">
       <button class="sec eye" id="eye" type="button" aria-label="แสดงรหัส">👁</button>
@@ -102,7 +110,7 @@ small{color:var(--mute);font-size:13px;display:block;margin-top:8px}
   </section>
 
   <section class="card" id="out">
-    <p class="step">3. ไฟล์พร้อมแล้ว</p>
+    <p class="step"><b>3</b>ไฟล์พร้อมแล้ว</p>
     <label for="newName" style="font-size:15px">ชื่อไฟล์ (แก้ได้ก่อนแชร์)</label>
     <div class="namerow"><input id="newName" type="text" autocapitalize="off" autocorrect="off" spellcheck="false"><span>.pdf</span></div>
     <div class="fname" id="outName" hidden></div>
@@ -171,7 +179,8 @@ function tryTake(dt,where){
 document.addEventListener('paste',e=>{
   if(e.target===pw)return;
   if(tryTake(e.clipboardData,'paste')){e.preventDefault();return}
-  const tf=b64ToFile(e.clipboardData?.getData('text/plain'));
+  const pt=e.clipboardData?.getData('text/plain');
+  const tf=b64ToFile(pt,nameFrom(pt));
   if(tf){e.preventDefault();drop.innerHTML='';setFile(tf);$('clipBox').style.display='none';return}
   else setTimeout(grabInserted,60);
 },true);
@@ -264,8 +273,15 @@ async function deliver(){
     try{await navigator.share(d);showDone()}catch(e){log('share err: '+e.name+' '+e.message);if(e.name!=='AbortError')say('แชร์ไม่สำเร็จ ('+e.name+')','err')}
   }else say('ที่นี่แชร์ไฟล์ไม่ได้','err');
 }
+// Shortcut may send "file name" on the first line, then the base64 data
+function nameFrom(t){
+  const m=/^\s*([^\n\r]{1,200}?)\s*[\r\n]+\s*JVBER/.exec(t||'');
+  if(!m)return null;
+  let n=m[1].trim();if(!/\.pdf$/i.test(n))n+='.pdf';return n;
+}
 function b64ToFile(t,name){
-  t=(t||'').replace(/\s+/g,'').replace(/-/g,'+').replace(/_/g,'/');
+  t=(t||'');const k=t.indexOf('JVBER');if(k>0)t=t.slice(k);
+  t=t.replace(/\s+/g,'').replace(/-/g,'+').replace(/_/g,'/');
   if(!t.startsWith('JVBER'))return null; // base64 of "%PDF"
   const bin=atob(t),u=new Uint8Array(bin.length);
   for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
@@ -277,7 +293,7 @@ async function fromClipboardText(auto){
     const t=await navigator.clipboard.readText();
     busy('กำลังอ่านไฟล์…');await sleep(30);
     log('clip text: '+(t||'').length+' chars');
-    const f=b64ToFile(t);
+    const f=b64ToFile(t,nameFrom(t));
     if(f){setFile(f);$('clipBox').style.display='none';return true}
     if(!auto)say('คลิปบอร์ดไม่มีข้อมูล PDF — ลองแชร์จาก LINE ผ่าน Shortcut อีกครั้ง','err');
   }catch(e){log('clip err '+e);if(!auto)say('อ่านคลิปบอร์ดไม่ได้ — แตะค้างในกรอบด้านบนแล้วเลือก “วาง”','err')}
