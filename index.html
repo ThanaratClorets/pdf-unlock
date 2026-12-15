@@ -214,6 +214,24 @@ async function deliver(){
     try{await navigator.share(d);say('ส่งไฟล์แล้ว','okm')}catch(e){log('share err: '+e.name+' '+e.message);if(e.name!=='AbortError')say('แชร์ไม่สำเร็จ ('+e.name+')','err')}
   }else say('ที่นี่แชร์ไฟล์ไม่ได้','err');
 }
+// receive a PDF from an iOS Shortcut: #pdf=<base64>[&name=<file name>]
+function fromHash(){
+  const h=location.hash;
+  if(!h.startsWith('#pdf='))return;
+  try{
+    let [b64,...rest]=h.slice(5).split('&');
+    const nm=rest.find(x=>x.startsWith('name='));
+    b64=decodeURIComponent(b64).replace(/[^A-Za-z0-9+/=_-]/g,'').replace(/-/g,'+').replace(/_/g,'/');
+    const bin=atob(b64),u=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    let name=nm?decodeURIComponent(nm.slice(5)):'document.pdf';
+    if(!/\.pdf$/i.test(name))name+='.pdf';
+    history.replaceState(null,'',location.pathname);
+    log('hash: '+u.length+' bytes');
+    setFile(new File([u],name,{type:'application/pdf'}));
+  }catch(e){log('hash err '+e);say('รับไฟล์จาก Shortcut ไม่สำเร็จ','err')}
+}
+fromHash();addEventListener('hashchange',fromHash);
 $('shareBtn').onclick=deliver;
 $('dlBtn').addEventListener('click',e=>{if(window.claude?.use){e.preventDefault();deliver()}});
 }
