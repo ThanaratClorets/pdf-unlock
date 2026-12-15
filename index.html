@@ -44,6 +44,12 @@ input[type=password],input[type=text]{flex:1;font-family:inherit;font-size:16px;
 .err{color:var(--red)}.okm{color:var(--ok)}
 #out{display:none}
 .fname{font-weight:600;word-break:break-all}
+#busy{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:9}
+#busy.on{display:flex}
+#busy div{background:var(--card);color:var(--ink);border-radius:18px;padding:22px 26px;display:grid;justify-items:center;gap:12px;min-width:220px;text-align:center}
+.spin{width:44px;height:44px;border-radius:50%;border:5px solid var(--line);border-top-color:var(--red);animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.namerow{display:flex;align-items:center;gap:6px;margin-top:4px}.namerow input{flex:1}.namerow span{flex:none;color:var(--mute)}
 small{color:var(--mute);font-size:13px;display:block;margin-top:8px}
 </style>
 </head>
@@ -52,6 +58,7 @@ small{color:var(--mute);font-size:13px;display:block;margin-top:8px}
   <h1>ปลดรหัส PDF</h1>
   <p>วางไฟล์ ใส่รหัส แล้วแชร์ต่อได้ทันที · ทำงานในเครื่อง ไม่อัปโหลดไฟล์</p>
 </header>
+<div id="busy" role="status" aria-live="polite"><div><span class="spin"></span><b id="busyT">กำลังโหลด…</b></div></div>
 <main>
   <section class="card" id="clipBox" style="display:none;border:2px solid var(--ok)">
     <p class="step">ได้รับไฟล์จาก LINE แล้ว</p>
@@ -80,7 +87,9 @@ small{color:var(--mute);font-size:13px;display:block;margin-top:8px}
 
   <section class="card" id="out">
     <p class="step">3. ไฟล์พร้อมแล้ว</p>
-    <div class="fname" id="outName"></div>
+    <label for="newName" style="font-size:15px">ชื่อไฟล์ (แก้ได้ก่อนแชร์)</label>
+    <div class="namerow"><input id="newName" type="text" autocapitalize="off" autocorrect="off" spellcheck="false"><span>.pdf</span></div>
+    <div class="fname" id="outName" hidden></div>
     <div class="row">
       <button class="go" id="shareBtn" type="button">แชร์ไปแอป…</button>
       <a class="btn sec" id="dlBtn" download>บันทึกไฟล์</a>
@@ -96,11 +105,14 @@ small{color:var(--mute);font-size:13px;display:block;margin-top:8px}
 const WASM=new URL('qpdf.wasm',location.href).href;
 const $=id=>document.getElementById(id);
 const drop=$('drop'),msg=$('msg'),runBtn=$('runBtn'),pw=$('pw');
-let src=null,outFile=null,outUrl=null,qpdfP=null;
+let src=null,outFile=null,outUrl=null,qpdfP=null,outBytes=null,qReady=false;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const busy=t=>{$('busyT').textContent=t;$('busy').classList.add('on')};
+const idle=()=>$('busy').classList.remove('on');
 
 const say=(t,c='')=>{msg.textContent=t;msg.className=c};
 const getQpdf=()=>qpdfP||(qpdfP=window.Module({locateFile:()=>WASM,print:()=>{},printErr:()=>{}}));
-getQpdf().catch(()=>{qpdfP=null});
+getQpdf().then(()=>{qReady=true}).catch(()=>{qpdfP=null});
 
 function isPdf(f){return f&&(f.type==='application/pdf'||/\.pdf$/i.test(f.name||''))}
 async function setFile(f){
@@ -159,7 +171,7 @@ drop.addEventListener('input',e=>{
   },60);
 });
 $('pickBtn').onclick=()=>$('file').click();
-$('file').onchange=e=>setFile(e.target.files[0]);
+$('file').onchange=async e=>{busy('กำลังอ่านไฟล์…');try{await setFile(e.target.files[0])}finally{idle()}};
 ['dragover','dragenter'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
 drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
 drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');setFile(e.dataTransfer.files[0])});
@@ -171,28 +183,42 @@ runBtn.onclick=run;
 
 async function run(){
   if(!src){say('ใส่ไฟล์ก่อน','err');return}
-  runBtn.disabled=true;say('กำลังปลดรหัส…');
+  runBtn.disabled=true;say('');
   try{
-    const q=await getQpdf();
+    busy(qReady?'กำลังปลดรหัส…':'กำลังเตรียมตัวถอดรหัส…');
+    const q=await getQpdf();qReady=true;busy('กำลังปลดรหัส…');await sleep(30);
     const data=new Uint8Array(await src.arrayBuffer());
     try{q.FS.unlink('/in.pdf')}catch{}try{q.FS.unlink('/out.pdf')}catch{}
     q.FS.writeFile('/in.pdf',data);
     let rc;try{rc=q.callMain(['--password='+pw.value,'--decrypt','/in.pdf','/out.pdf'])}catch(e){rc=e?.status??2}
     let out=null;try{out=q.FS.readFile('/out.pdf')}catch{}
     if(!out||rc===2){say('รหัสผ่านไม่ถูกต้อง หรือไฟล์เสีย','err');return}
-    const name=src.name.replace(/\.pdf$/i,'')+'_unlocked.pdf';
-    outFile=new File([out],name,{type:'application/pdf'});
-    if(outUrl)URL.revokeObjectURL(outUrl);
-    outUrl=URL.createObjectURL(outFile);
-    $('dlBtn').href=outUrl;$('dlBtn').download=name;
-    $('outName').textContent=name;$('out').style.display='block';
+    outBytes=out;
+    $('newName').value=src.name.replace(/\.pdf$/i,'')+'_unlocked';
+    makeOut();
+    $('out').style.display='block';
     say('ปลดรหัสสำเร็จ','okm');pw.blur();
     $('out').scrollIntoView({behavior:'smooth',block:'nearest'});
   }catch(e){say('โหลดตัวถอดรหัสไม่สำเร็จ — ตรวจอินเทอร์เน็ตแล้วลองใหม่','err');qpdfP=null}
-  finally{runBtn.disabled=false}
+  finally{runBtn.disabled=false;idle()}
 }
+function cleanName(){
+  let n=($('newName').value||'').trim().replace(/\.pdf$/i,'').replace(/[\\/:*?"<>|#&]+/g,'-');
+  n=n.replace(/[. ]+$/,'');
+  return (n||'document')+'.pdf';
+}
+function makeOut(){
+  if(!outBytes)return;
+  const name=cleanName();
+  if(outFile&&outFile.name===name)return;
+  outFile=new File([outBytes],name,{type:'application/pdf'});
+  if(outUrl)URL.revokeObjectURL(outUrl);
+  outUrl=URL.createObjectURL(outFile);
+  $('dlBtn').href=outUrl;$('dlBtn').download=name;$('outName').textContent=name;
+}
+$('newName').addEventListener('input',makeOut);
+$('newName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}});
 
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let dlP=null;
 function getDl(){
   if(dlP)return dlP;
@@ -209,6 +235,7 @@ function getDl(){
 }
 if(window.claude?.use||window.parent!==window)setTimeout(getDl,0);
 async function deliver(){
+  makeOut();
   if(!outFile)return;
   const dl=window.claude?.use?await getDl():null;
   if(dl){
@@ -228,22 +255,37 @@ function b64ToFile(t,name){
   for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
   return new File([u],name||'document.pdf',{type:'application/pdf'});
 }
-async function fromClipboardText(){
+async function fromClipboardText(auto){
   try{
+    if(!auto)busy('กำลังดึงไฟล์…');
     const t=await navigator.clipboard.readText();
+    busy('กำลังอ่านไฟล์…');await sleep(30);
     log('clip text: '+(t||'').length+' chars');
     const f=b64ToFile(t);
     if(f){setFile(f);$('clipBox').style.display='none';return true}
-    say('คลิปบอร์ดไม่มีข้อมูล PDF — ลองแชร์จาก LINE ผ่าน Shortcut อีกครั้ง','err');
-  }catch(e){log('clip err '+e);say('อ่านคลิปบอร์ดไม่ได้ — แตะค้างในกรอบด้านบนแล้วเลือก “วาง”','err')}
+    if(!auto)say('คลิปบอร์ดไม่มีข้อมูล PDF — ลองแชร์จาก LINE ผ่าน Shortcut อีกครั้ง','err');
+  }catch(e){log('clip err '+e);if(!auto)say('อ่านคลิปบอร์ดไม่ได้ — แตะค้างในกรอบด้านบนแล้วเลือก “วาง”','err')}
+  finally{idle()}
   return false;
 }
-$('clipBtn').onclick=fromClipboardText;
-if(location.hash==='#clip'){$('clipBox').style.display='block';history.replaceState(null,'',location.pathname)}
+$('clipBtn').onclick=()=>fromClipboardText(false);
+function fromClipHash(){
+  if(location.hash!=='#clip')return;
+  $('clipBox').style.display='block';history.replaceState(null,'',location.pathname);
+  scrollTo(0,0);
+  // try right away; if the browser needs a tap first (iPhone), the first tap anywhere fetches it
+  fromClipboardText(true).then(ok=>{
+    if(ok)return;
+    const once=e=>{if(e.target.closest('#clipBtn'))return;document.removeEventListener('click',once,true);if(!src)fromClipboardText(false)};
+    document.addEventListener('click',once,true);
+  });
+}
+fromClipHash();addEventListener('hashchange',fromClipHash);
 // receive a PDF from an iOS Shortcut: #pdf=<base64>[&name=<file name>]
 function fromHash(){
   const h=location.hash;
   if(!h.startsWith('#pdf='))return;
+  busy('กำลังรับไฟล์…');
   try{
     let [b64,...rest]=h.slice(5).split('&');
     const nm=rest.find(x=>x.startsWith('name='));
@@ -256,6 +298,7 @@ function fromHash(){
     log('hash: '+u.length+' bytes');
     setFile(new File([u],name,{type:'application/pdf'}));
   }catch(e){log('hash err '+e);say('รับไฟล์จาก Shortcut ไม่สำเร็จ','err')}
+  finally{idle()}
 }
 fromHash();addEventListener('hashchange',fromHash);
 $('shareBtn').onclick=deliver;
