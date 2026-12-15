@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#b3122e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ปลดรหัส PDF">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<title>ปลดรหัส PDF</title>
+<meta name="claude:search" content="A phone-friendly tool to remove the password from a PDF you already know the password for. Paste or pick a PDF, type its password, and the unlocked copy is made in the browser, then shared to other apps. Red header, three step cards, large touch buttons.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f3ee,#121212);--card:light-dark(#fff,#1d1d1d);--ink:light-dark(#141414,#f1f1f1);--mute:light-dark(#666,#a5a5a5);--red:#b3122e;--line:light-dark(#e2ddd5,#333);--ok:#0f7a3d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{background:var(--red);color:#fff;padding:22px 18px 26px}
+header h1{margin:0;font-size:30px;line-height:1.1}
+header p{margin:6px 0 0;opacity:.9;font-size:15px}
+main{max-width:520px;margin:-14px auto 0;padding:0 14px 30px;display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.step{font-weight:700;margin:0 0 10px;font-size:17px}
+#drop{border:2px dashed var(--line);border-radius:12px;padding:16px;min-height:64px;text-align:center;color:var(--mute);background:var(--bg);font-size:16px;caret-color:transparent;outline:none;overflow:hidden}
+#drop:focus{border-color:var(--red);border-style:solid}
+#drop:empty::before{content:"แตะเพื่อวางไฟล์ PDF";color:var(--mute)}
+#hint{margin-top:10px;font-size:15px}
+#drop.has{border-style:solid;border-color:var(--ok)}
+#drop.has:empty::before{content:"✓ ได้ไฟล์แล้ว";color:var(--ok);font-weight:600}
+#drop.over{border-color:var(--red)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+button,.btn{appearance:none;border:0;border-radius:12px;min-height:48px;padding:0 18px;font-family:inherit;font-weight:600;font-size:16px;line-height:1;cursor:pointer;flex:1;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.pri{background:var(--red);color:#fff}
+.sec{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.go{background:var(--ok);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,.btn:focus-visible{outline:3px solid #f4b400;outline-offset:2px}
+.pw{display:flex;gap:8px}
+input[type=password],input[type=text]{flex:1;font-family:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-height:48px}
+.eye{flex:none;width:56px;padding:0}
+#msg{min-height:1.5em;margin:10px 0 0;font-size:15px}
+.err{color:var(--red)}.okm{color:var(--ok)}
+#out{display:none}
+.fname{font-weight:600;word-break:break-all}
+small{color:var(--mute);font-size:13px;display:block;margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>ปลดรหัส PDF</h1>
+  <p>วางไฟล์ ใส่รหัส แล้วแชร์ต่อได้ทันที · ทำงานในเครื่อง ไม่อัปโหลดไฟล์</p>
+</header>
+<main>
+  <section class="card">
+    <p class="step">1. ใส่ไฟล์ PDF</p>
+    <div id="drop" contenteditable="true" role="textbox" aria-label="วางไฟล์ตรงนี้"></div>
+    <div id="hint"><b>แตะกรอบด้านบน</b> แล้วกด “Paste from LINE” บนแถบคีย์บอร์ด<br><small>หรือแตะค้างในกรอบแล้วเลือก “วาง”</small></div>
+    <div class="row">
+      <button class="sec" id="pickBtn" type="button">เลือกไฟล์จากเครื่อง</button>
+    </div>
+    <input id="file" type="file" accept="application/pdf,.pdf" hidden>
+  </section>
+
+  <section class="card">
+    <p class="step">2. รหัสผ่านเอกสาร</p>
+    <form id="form" class="pw" autocomplete="off">
+      <input id="pw" type="password" inputmode="text" placeholder="รหัสผ่าน PDF" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button class="sec eye" id="eye" type="button" aria-label="แสดงรหัส">👁</button>
+    </form>
+    <div class="row"><button class="pri" id="runBtn" type="button" disabled>ปลดรหัส</button></div>
+    <p id="msg" role="status"></p>
+  </section>
+
+  <section class="card" id="out">
+    <p class="step">3. ไฟล์พร้อมแล้ว</p>
+    <div class="fname" id="outName"></div>
+    <div class="row">
+      <button class="go" id="shareBtn" type="button">แชร์ไปแอป…</button>
+      <a class="btn sec" id="dlBtn" download>บันทึกไฟล์</a>
+    </div>
+    <small>ปุ่มแชร์จะเปิดเมนูแชร์ของโทรศัพท์ เลือก LINE, Mail, Files ฯลฯ ได้เลย</small>
+  </section>
+  <details class="card"><summary>บรรทัดตรวจสอบ</summary><pre id="dbg" style="white-space:pre-wrap;font-size:13px;margin:8px 0 0"></pre></details>
+</main>
+
+<script src="qpdf.js"></script>
+<script>
+{
+const WASM=new URL('qpdf.wasm',location.href).href;
+const $=id=>document.getElementById(id);
+const drop=$('drop'),msg=$('msg'),runBtn=$('runBtn'),pw=$('pw');
+let src=null,outFile=null,outUrl=null,qpdfP=null;
+
+const say=(t,c='')=>{msg.textContent=t;msg.className=c};
+const getQpdf=()=>qpdfP||(qpdfP=window.Module({locateFile:()=>WASM,print:()=>{},printErr:()=>{}}));
+getQpdf().catch(()=>{qpdfP=null});
+
+function isPdf(f){return f&&(f.type==='application/pdf'||/\.pdf$/i.test(f.name||''))}
+async function setFile(f){
+  if(!f)return;
+  const head=new Uint8Array(await f.slice(0,5).arrayBuffer());
+  if(!isPdf(f)&&String.fromCharCode(...head)!=='%PDF-'){say('ไฟล์นี้ไม่ใช่ PDF','err');return}
+  src=f.name&&f.name!=='blob'?f:new File([f],'document.pdf',{type:'application/pdf'});
+  drop.className='has';drop.innerHTML='';drop.blur();
+  const h=$('hint');h.innerHTML='';const b=document.createElement('div');b.className='fname';b.textContent='✓ '+src.name;
+  const sm=document.createElement('small');sm.textContent=(src.size/1024).toFixed(0)+' KB · วางไฟล์ใหม่ได้ที่กรอบเดิม';
+  h.append(b,sm);
+  $('out').style.display='none';runBtn.disabled=false;say('');pw.focus();
+}
+
+// paste (keyboard suggestion / long-press Paste)
+function filesFrom(dt){
+  if(!dt)return[];
+  const out=[...(dt.files||[])];
+  for(const it of dt.items||[]){if(it.kind==='file'){const f=it.getAsFile();if(f&&!out.includes(f))out.push(f)}}
+  return out;
+}
+async function grabInserted(){
+  // some iOS versions insert the file as an element instead of exposing it
+  const el=drop.querySelector('img,attachment,object,embed,a,video,source');
+  const url=el&&(el.src||el.data||el.href);
+  drop.innerHTML='';
+  if(url&&/^(blob|data):/.test(url)){try{const b=await (await fetch(url)).blob();return setFile(new File([b],'document.pdf',{type:'application/pdf'}))}catch{}}
+  return false;
+}
+const dbg=$('dbg');
+function log(t){dbg.textContent=(t+'\n'+dbg.textContent).slice(0,600)}
+function tryTake(dt,where){
+  const fs=filesFrom(dt);
+  const types=[...(dt?.types||[])].join(',')||'-';
+  log(where+': files='+fs.length+' types='+types);
+  const f=fs.find(isPdf)||fs[0];
+  if(f){setFile(f);return true}
+  return false;
+}
+document.addEventListener('paste',e=>{
+  if(e.target===pw)return;
+  if(tryTake(e.clipboardData,'paste'))e.preventDefault();
+  else setTimeout(grabInserted,60);
+},true);
+drop.addEventListener('beforeinput',e=>{
+  log('beforeinput: '+e.inputType);
+  if(e.dataTransfer&&tryTake(e.dataTransfer,'bi')){e.preventDefault();return}
+  if(e.inputType==='insertText'&&e.data&&e.data.length<3){e.preventDefault()}
+});
+drop.addEventListener('input',e=>{
+  log('input: '+e.inputType+' html='+drop.innerHTML.slice(0,80));
+  setTimeout(async()=>{
+    if(await grabInserted()===false&&!src)say('วางแล้วแต่ไม่ได้รับไฟล์ — ส่งภาพหน้าจอบรรทัดตรวจสอบด้านล่างมาได้เลย','err');
+  },60);
+});
+$('pickBtn').onclick=()=>$('file').click();
+$('file').onchange=e=>setFile(e.target.files[0]);
+['dragover','dragenter'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');setFile(e.dataTransfer.files[0])});
+
+$('eye').onclick=()=>{pw.type=pw.type==='password'?'text':'password'};
+$('form').onsubmit=e=>{e.preventDefault();run()};
+pw.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run()}});
+runBtn.onclick=run;
+
+async function run(){
+  if(!src){say('ใส่ไฟล์ก่อน','err');return}
+  runBtn.disabled=true;say('กำลังปลดรหัส…');
+  try{
+    const q=await getQpdf();
+    const data=new Uint8Array(await src.arrayBuffer());
+    try{q.FS.unlink('/in.pdf')}catch{}try{q.FS.unlink('/out.pdf')}catch{}
+    q.FS.writeFile('/in.pdf',data);
+    let rc;try{rc=q.callMain(['--password='+pw.value,'--decrypt','/in.pdf','/out.pdf'])}catch(e){rc=e?.status??2}
+    let out=null;try{out=q.FS.readFile('/out.pdf')}catch{}
+    if(!out||rc===2){say('รหัสผ่านไม่ถูกต้อง หรือไฟล์เสีย','err');return}
+    const name=src.name.replace(/\.pdf$/i,'')+'_unlocked.pdf';
+    outFile=new File([out],name,{type:'application/pdf'});
+    if(outUrl)URL.revokeObjectURL(outUrl);
+    outUrl=URL.createObjectURL(outFile);
+    $('dlBtn').href=outUrl;$('dlBtn').download=name;
+    $('outName').textContent=name;$('out').style.display='block';
+    say('ปลดรหัสสำเร็จ','okm');pw.blur();
+    $('out').scrollIntoView({behavior:'smooth',block:'nearest'});
+  }catch(e){say('โหลดตัวถอดรหัสไม่สำเร็จ — ตรวจอินเทอร์เน็ตแล้วลองใหม่','err');qpdfP=null}
+  finally{runBtn.disabled=false}
+}
+
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let dlP=null;
+function getDl(){
+  if(dlP)return dlP;
+  dlP=(async()=>{
+    for(let i=0;i<50&&!window.claude?.use;i++)await sleep(100);
+    if(!window.claude?.use){log('dl: no window.claude');return null}
+    const r=await Promise.race([window.claude.use('downloads'),sleep(15000).then(()=>'timeout')]);
+    log('dl: '+(r==='timeout'?'timeout':r?'ok':'null'));
+    if(r==='timeout'){dlP=null;return null}
+    if(r)$('dlBtn').style.display='none';
+    return r;
+  })().catch(e=>{log('dl err '+e);dlP=null;return null});
+  return dlP;
+}
+if(window.claude?.use||window.parent!==window)setTimeout(getDl,0);
+async function deliver(){
+  if(!outFile)return;
+  const dl=window.claude?.use?await getDl():null;
+  if(dl){
+    try{const r=await dl.save({filename:outFile.name,data:outFile});log('save: '+r?.status);say('ส่งไฟล์แล้ว','okm')}
+    catch(e){log('save err: '+(e?.code||e)+' '+(e?.message||''));say(e?.code==='declined'?'ยกเลิกแล้ว':'แชร์ไม่สำเร็จ ('+(e?.code||'error')+')','err')}
+    return;
+  }
+  const d={files:[outFile],title:outFile.name};
+  if(navigator.canShare&&navigator.canShare(d)){
+    try{await navigator.share(d);say('ส่งไฟล์แล้ว','okm')}catch(e){log('share err: '+e.name+' '+e.message);if(e.name!=='AbortError')say('แชร์ไม่สำเร็จ ('+e.name+')','err')}
+  }else say('ที่นี่แชร์ไฟล์ไม่ได้','err');
+}
+$('shareBtn').onclick=deliver;
+$('dlBtn').addEventListener('click',e=>{if(window.claude?.use){e.preventDefault();deliver()}});
+}
+</script>
+</body>
+</html>
